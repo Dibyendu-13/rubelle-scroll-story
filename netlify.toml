@@ -1,5 +1,14 @@
-# Netlify builds this as a Next.js site (the Next.js runtime is added automatically).
+# Netlify builds this as a Next.js site.
 # MONGODB_URL (and optionally MONGODB_DB) must be set under Project configuration → Environment variables.
 [build]
   command = "npm run build"
   publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Turns on Netlify's Next.js runtime (pages, API routes, server functions).
+# Without it Netlify uploads the raw .next folder and every page is a 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
