@@ -1,7 +1,9 @@
+"use client";
+
 import { useState, type FormEvent } from "react";
-import { useLocation } from "react-router";
-import { sendNetlifyForm } from "../netlifyForm";
-import { PageLayout } from "../ui/PageLayout";
+import { postJson } from "@/lib/api";
+import { checkMessage } from "@/lib/validate";
+import { PageLayout } from "@/ui/PageLayout";
 
 const FAQ = [
   { q: "Do you deliver?", a: "Yes, within the city, every day from noon to 9 pm. Delivery is free on orders over ₹1,500." },
@@ -10,32 +12,28 @@ const FAQ = [
   { q: "Are there eggless options?", a: "The shortcake and the dark chocolate pour can be made eggless on request." },
 ];
 
-const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-
 export default function Contact() {
-  const location = useLocation();
-  const prefill = (location.state ?? {}) as { topic?: string; message?: string };
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState(prefill.topic ?? "question");
-  const [message, setMessage] = useState(prefill.message ?? "");
+  const [topic, setTopic] = useState("question");
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
   const [sending, setSending] = useState(false);
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim()) return setError("Enter your name.");
-    if (!emailOk(email)) return setError("Enter a valid email address, like name@example.com.");
-    if (message.trim().length < 5) return setError("Write a message so we know how to help.");
+    const fields = { name, email, topic, message };
+    const r = checkMessage(fields);
+    if (!r.ok) return setError(r.error);
     setError("");
     setSending(true);
     try {
-      await sendNetlifyForm("contact", { name, email, topic, message });
+      await postJson("/api/messages", { ...fields, company: new FormData(e.currentTarget).get("company") });
       setSent(true);
-    } catch {
-      setError("Your message didn't send. Check your connection and try again, or email hello@rubelle.example.");
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
       setSending(false);
     }
@@ -82,6 +80,7 @@ export default function Contact() {
             ) : (
               <form onSubmit={submit} noValidate>
                 <h2 className="serif">Write to us</h2>
+                <input className="pg-honey" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 <label>
                   Name
                   <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />

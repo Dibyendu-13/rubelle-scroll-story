@@ -1,9 +1,11 @@
+"use client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChatButton, Nav, PlusMark, Rail, SideIndicator } from "../components/Chrome";
-import { Band, Cake, Cream, Hero, PinnedOverlays } from "../components/Sections";
-import { observeReveals, runEntrance } from "../engine/reveal";
-import { ScrollStory, type StoryElements } from "../engine/scrollStory";
-import { SiteMenu } from "../ui/SiteMenu";
+import { ChatButton, Nav, PlusMark, Rail, SideIndicator } from "@/components/Chrome";
+import { Band, Cake, Cream, Hero, PinnedOverlays } from "@/components/Sections";
+import { observeReveals, runEntrance } from "@/engine/reveal";
+import { ScrollStory, type StoryElements } from "@/engine/scrollStory";
+import { SiteMenu } from "@/ui/SiteMenu";
 
 /**
  * The scroll story. The components render once; the engine then drives the canvas and

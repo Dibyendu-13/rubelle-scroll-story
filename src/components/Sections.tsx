@@ -1,7 +1,9 @@
+"use client";
+
 import { Fragment, type CSSProperties, type Ref } from "react";
-import { Link } from "react-router";
-import { FLAVOURS } from "../catalog";
-import { COPY } from "../config";
+import Link from "next/link";
+import { FLAVOURS } from "@/catalog";
+import { COPY } from "@/config";
 
 /** Lines joined with <br/>, as in the original copy. */
 function Lines({ lines }: { lines: readonly string[] }) {
@@ -55,7 +57,7 @@ export function Hero({ miniBerryRef, dotsRef, slide, onSlide }: HeroProps) {
             <Lines lines={f.body} />
           </p>
         </div>
-        <Link to={`/story#${f.id}`} className="pill" data-rv="">
+        <Link href={`/story#${f.id}`} className="pill" data-rv="">
           {COPY.hero.button}
         </Link>
       </div>
@@ -146,7 +148,7 @@ export function PinnedOverlays({
       <img className="cta-berry" ref={ctaBerryRef} alt="" />
       <div className="cta" ref={ctaRef}>
         <h2 className="h2 serif">{COPY.cta.title}</h2>
-        <Link to="/shop" className="pill">
+        <Link href="/shop" className="pill">
           {COPY.cta.button}
         </Link>
       </div>

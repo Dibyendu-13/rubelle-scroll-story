@@ -1,3 +1,5 @@
+"use client";
+
 /** A small glossy sphere in a flavour's colours. */
 export function Swatch({ colors, size = 56 }: { colors: [string, string, string]; size?: number }) {
   const [hi, base, shadow] = colors;

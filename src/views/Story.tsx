@@ -1,9 +1,11 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { FLAVOURS } from "../catalog";
-import { loadCutout } from "../engine/cutout";
-import { PageLayout } from "../ui/PageLayout";
-import { Swatch } from "../ui/Swatch";
+import Link from "next/link";
+import { FLAVOURS } from "@/catalog";
+import { loadCutout } from "@/engine/cutout";
+import { PageLayout } from "@/ui/PageLayout";
+import { Swatch } from "@/ui/Swatch";
 
 const STEPS = [
   { title: "Pick", text: "Strawberries are picked ripe, the same morning, and hulled by hand." },
@@ -30,10 +32,10 @@ export default function Story() {
               fruit on a low flame and ends as a slice that tastes of the hours it took.
             </p>
             <div className="pg-actions">
-              <Link to="/menu" className="pill">
+              <Link href="/menu" className="pill">
                 See the menu
               </Link>
-              <Link to="/shop" className="pill pill-quiet">
+              <Link href="/shop" className="pill pill-quiet">
                 Order a shortcake
               </Link>
             </div>
@@ -73,7 +75,7 @@ export default function Story() {
                 <div>
                   <h3 className="serif pg-h3">{f.name}</h3>
                   <p>{f.story}</p>
-                  <Link to="/menu?tab=cakes" className="pg-link">
+                  <Link href="/menu?tab=cakes" className="pg-link">
                     Find it on the menu
                   </Link>
                 </div>

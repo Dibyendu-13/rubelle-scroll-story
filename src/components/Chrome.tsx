@@ -1,6 +1,8 @@
+"use client";
+
 import type { Ref } from "react";
-import { Link } from "react-router";
-import { COPY } from "../config";
+import Link from "next/link";
+import { COPY } from "@/config";
 
 /**
  * Fixed navigation. On the home page its colour flips over the cream section
@@ -9,17 +11,17 @@ import { COPY } from "../config";
 export function Nav({ onMenu, variant = "home", bagCount = 0 }: { onMenu: () => void; variant?: "home" | "page"; bagCount?: number }) {
   return (
     <header className={variant === "page" ? "nav nav-solid" : "nav"}>
-      <Link to="/" className="brand" data-rv="" aria-label="Rubelle home">
+      <Link href="/" className="brand" data-rv="" aria-label="Rubelle home">
         <span className="wm serif">{COPY.brand}</span>
         <span className="tag">{COPY.tagline}</span>
       </Link>
       <div className="nav-r" data-rv="">
         {variant === "page" ? (
-          <Link to="/shop#bag" className="nav-bag" aria-label={`Bag, ${bagCount} item${bagCount === 1 ? "" : "s"}`}>
+          <Link href="/shop#bag" className="nav-bag" aria-label={`Bag, ${bagCount} item${bagCount === 1 ? "" : "s"}`}>
             Bag <span className="nav-bag-n">{bagCount}</span>
           </Link>
         ) : null}
-        <Link to="/subscribe" className="sub">
+        <Link href="/subscribe" className="sub">
           {COPY.subscribe}
         </Link>
         <button type="button" className="burger" aria-label="Open menu" aria-haspopup="dialog" onClick={onMenu}>
@@ -56,7 +58,7 @@ export function PlusMark() {
 
 export function ChatButton() {
   return (
-    <Link to="/contact" className="chat" aria-label="Contact us">
+    <Link href="/contact" className="chat" aria-label="Contact us">
       <svg viewBox="0 0 32 32" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round">
         <path d="M16 5C9.4 5 4.5 9.2 4.5 14.6c0 3.1 1.6 5.8 4.1 7.6l-.9 4.6 5-2.6c1 .2 2.1.3 3.3.3 6.6 0 11.5-4.3 11.5-9.9S22.6 5 16 5z" />
       </svg>

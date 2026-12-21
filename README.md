@@ -1,55 +1,87 @@
-# Rubelle — Strawberry Slow Melt (React)
+# Rubelle — Strawberry Slow Melt (Next.js)
 
-The scroll-driven, keyed-video landing page, as a React + TypeScript app (Vite).
-It renders and behaves the same as the single-file `index.html` one folder up.
+The scroll-driven strawberry story plus a small shop, built with Next.js (App Router).
+Orders, contact messages and subscriptions are saved to MongoDB through the site's own API routes,
+so the database URL never reaches the browser.
 
-## Run
+## Run it locally
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # production build in dist/
-npm run preview    # serve the build
+cp .env.example .env   # then put your real MongoDB URL in .env
+npm run dev            # http://localhost:3000
 ```
 
-## Structure
+`.env` needs:
 
-```
-src/
-  config.ts            Assets, copy, timing curves. Change this file to make the page for another item.
-  styles.css           Styles (ported 1:1 from the HTML version)
-  App.tsx              Renders the page once and starts the engine
-  components/
-    Chrome.tsx         Nav, section rail, plus mark, chat button, side indicator
-    Sections.tsx       Hero, Band, Cream, Cake (pinned), pinned overlays
-  engine/
-    scrollStory.ts     Smooth wheel scroll, stage placement, clip timing, every scroll-linked style
-    keyer.ts           WebGL chroma-green keyer with frame cross-fade
-    frameCache.ts      Captures each clip's frames as JPEG blobs; LRU of decoded bitmaps
-    cutout.ts          Poster frame and the keyed item cut-out
-    reveal.ts          Load entrance and scroll reveals
-    math.ts            clamp, ramp, piecewise-linear maps
-  assets/fonts/        Bodoni Moda and Inter (variable woff2)
-```
+| Variable | What it is |
+|---|---|
+| `MONGODB_URL` | Your MongoDB connection string (Atlas: Connect → Drivers). `MONGODB_URI` also works. |
+| `MONGODB_DB` | Optional database name. Default `rubelle`. |
 
-The engine updates the canvas and styles through refs in a single animation loop, so
-scrolling never re-renders React. That keeps it as smooth as the plain HTML version.
+`.env` is git-ignored. Never commit it.
 
 ## Pages
 
 | Route | What's there |
 |---|---|
-| `/` | The scroll story. The hero arrows and dots slide through 5 flavours. |
-| `/story` | How it's made, plus each flavour (`/story#mango` etc. — the hero's Read More lands here) |
+| `/` | The scroll story. Hero arrows and dots slide through 5 flavours. |
+| `/story` | How it's made, and each flavour (`/story#mango`) |
 | `/menu` | Tabs: Cakes, Plated, Drinks, Toppings (`?tab=drinks`) |
-| `/shop` | Tabs and a bag (kept in localStorage). "Request this order" pre-fills Contact. |
-| `/subscribe` | Plan tabs (`?plan=gift`) and a signup form |
-| `/contact` | Message form and FAQ (the chat bubble opens this) |
+| `/shop` | Tabs and a bag (kept in the browser) |
+| `/checkout` | Name, email, mobile, pickup or delivery → places the order |
+| `/subscribe` | Plan tabs (`?plan=gift`) and signup |
+| `/contact` | Message form and FAQ |
 
-The burger opens the full-screen site menu.
+## Where the data goes
 
-### Forms (Netlify Forms)
-Contact (which also carries bag orders) and Subscribe post to Netlify Forms via `src/netlifyForm.ts`.
-The hidden forms in `index.html` let Netlify's deploy scan find them — keep their field names in sync with the pages.
-Submissions appear under Netlify → Forms. Under `npm run dev` nothing is sent; the payload is logged to the console instead.
-`public/_redirects` makes these routes work on Netlify after a refresh.
+| API route | Collection | Saved |
+|---|---|---|
+| `POST /api/orders` | `orders` | order number (e.g. `RB-7K3Q9P`), customer, pickup/delivery, address, note, line items, total, `status: "new"`, `paid: false` |
+| `POST /api/messages` | `messages` | name, email, topic, message |
+| `POST /api/subscriptions` | `subscriptions` | name, email, plan |
+
+Every route re-checks the input on the server (`src/lib/validate.ts`). Order prices and totals are
+worked out from `src/catalog.ts` on the server, never taken from the browser. A hidden field catches
+simple spam bots. Nothing is charged online: payment is on pickup or delivery.
+
+View the data in MongoDB Atlas → Browse Collections.
+
+## Deploy on Netlify
+
+1. In Atlas → Network Access, allow `0.0.0.0/0` (Netlify's servers don't have fixed IPs).
+2. In Netlify → Project configuration → Environment variables, add `MONGODB_URL` (and `MONGODB_DB` if you use one).
+3. Push. `netlify.toml` tells Netlify to build it as a Next.js site.
+
+## Structure
+
+```
+src/app/            routes, layout, API routes (app/api/*/route.ts)
+src/views/          page content (client components)
+src/components/     nav, rail, the scroll-story sections
+src/engine/         the WebGL chroma key, frame cache and scroll engine
+src/ui/             menu, tabs, bag, layout pieces
+src/lib/            MongoDB client, validation, API helpers
+src/catalog.ts      flavours, menu, shop items, plans, prices
+```
+
+## Tests
+
+Neither suite touches your real database: each starts a throwaway MongoDB (downloaded once by `mongodb-memory-server`).
+
+```bash
+npx playwright install chromium   # once, for the browser tests
+npm test                          # validation + API routes (Vitest), ~10 s
+npm run test:e2e                  # builds, then clicks through the site (Playwright), ~1 min
+npm run test:all                  # both
+```
+
+| Suite | Covers |
+|---|---|
+| `tests/unit/validate.test.ts` | Every validation rule: emails, Indian mobiles, plans, quantities, limits, unknown items, browser-sent prices ignored |
+| `tests/api/routes.test.ts` | All three API routes against a real MongoDB: what's saved, every 422 error, bad JSON, oversized bodies, spam honeypot, missing `MONGODB_URL` (503), database down (500) and recovery |
+| `tests/e2e/navigation.spec.ts` | Every menu, header, footer and chat link; current-page mark and previews; Escape/close/focus trap; hero slider and Read More; pinned Shop button; story buttons; 404 |
+| `tests/e2e/tabs.spec.ts` | Menu, shop and plan tabs: click, keyboard, links to a tab, unknown tab fallback |
+| `tests/e2e/shop.spec.ts` | Add, change, remove, empty; totals; bag kept across reloads; stale or broken saved bags |
+| `tests/e2e/forms.spec.ts` | Checkout (empty bag, every error, pickup, delivery, switching back, server error, offline, double submit), contact, all three plans, spam bots — each checked in MongoDB |
+| `tests/e2e/mobile.spec.ts` | Every page fits a phone; menu and a full order on a phone |

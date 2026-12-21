@@ -1,11 +1,12 @@
-import { useSearchParams } from "react-router";
-import { MENU, formatPrice } from "../catalog";
-import { PageLayout } from "../ui/PageLayout";
-import { Tabs } from "../ui/Tabs";
+"use client";
+
+import { useTabParam } from "@/ui/useTabParam";
+import { MENU, formatPrice } from "@/catalog";
+import { PageLayout } from "@/ui/PageLayout";
+import { Tabs } from "@/ui/Tabs";
 
 export default function Menu() {
-  const [params, setParams] = useSearchParams();
-  const active = MENU.some((t) => t.id === params.get("tab")) ? params.get("tab")! : MENU[0]!.id;
+  const [active, setActive] = useTabParam("tab", MENU.map((t) => t.id));
   return (
     <PageLayout title="Menu">
       <section className="pg-cream pg-menu-page">
@@ -15,7 +16,7 @@ export default function Menu() {
             <h1 className="serif pg-menu-title">The Menu</h1>
             <p className="pg-menu-hours">Served daily, 11 am to 11 pm. Prices include taxes.</p>
           </header>
-          <Tabs tabs={MENU} active={active} label="Menu sections" onChange={(id) => setParams({ tab: id }, { replace: true })}>
+          <Tabs tabs={MENU} active={active} label="Menu sections" onChange={setActive}>
             {(tab) => (
               <ul className="pg-menu">
                 {tab.items.map((it) => (

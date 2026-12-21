@@ -1,0 +1,5 @@
+# Netlify builds this as a Next.js site (the Next.js runtime is added automatically).
+# MONGODB_URL (and optionally MONGODB_DB) must be set under Project configuration → Environment variables.
+[build]
+  command = "npm run build"
+  publish = ".next"

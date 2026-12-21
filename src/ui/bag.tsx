@@ -1,14 +1,17 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
-import { SHOP, type Item } from "../catalog";
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
+import { SHOP, type Item } from "@/catalog";
 
 type Lines = Record<string, number>;
-type Action = { type: "add" | "remove"; id: string } | { type: "clear" };
+type Action = { type: "add" | "remove"; id: string } | { type: "clear" } | { type: "load"; lines: Lines };
 
 const KEY = "rubelle-bag";
 const allItems = new Map<string, Item>(SHOP.flatMap((t) => t.items).map((i) => [i.id, i]));
 
 function reducer(state: Lines, a: Action): Lines {
   if (a.type === "clear") return {};
+  if (a.type === "load") return a.lines;
   const n = (state[a.id] ?? 0) + (a.type === "add" ? 1 : -1);
   const next = { ...state };
   if (n <= 0) delete next[a.id];
@@ -39,8 +42,17 @@ const BagContext = createContext<Bag | null>(null);
 
 /** The shopping bag, kept in this browser (localStorage). */
 export function BagProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+  // Starts empty so the server and first browser render match; the saved bag loads right after.
+  const [state, dispatch] = useReducer(reducer, {});
+  const loaded = useRef(false);
   useEffect(() => {
+    dispatch({ type: "load", lines: load() });
+  }, []);
+  useEffect(() => {
+    if (!loaded.current) {
+      loaded.current = true;
+      return;
+    }
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {

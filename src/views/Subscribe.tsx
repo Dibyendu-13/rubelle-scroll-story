@@ -1,18 +1,19 @@
+"use client";
+
 import { useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
-import { FLAVOURS, PLANS } from "../catalog";
-import { Swatch } from "../ui/Swatch";
+import { postJson } from "@/lib/api";
+import { checkSubscription } from "@/lib/validate";
+import { useTabParam } from "@/ui/useTabParam";
+import { FLAVOURS, PLANS } from "@/catalog";
+import { Swatch } from "@/ui/Swatch";
+
+import { PageLayout } from "@/ui/PageLayout";
+import { Tabs } from "@/ui/Tabs";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-import { sendNetlifyForm } from "../netlifyForm";
-import { PageLayout } from "../ui/PageLayout";
-import { Tabs } from "../ui/Tabs";
-
-const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 export default function Subscribe() {
-  const [params, setParams] = useSearchParams();
-  const active = PLANS.some((p) => p.id === params.get("plan")) ? params.get("plan")! : PLANS[0]!.id;
+  const [active, setActive] = useTabParam("plan", PLANS.map((p) => p.id));
   const plan = PLANS.find((p) => p.id === active)!;
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -21,17 +22,18 @@ export default function Subscribe() {
 
   const [sending, setSending] = useState(false);
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim()) return setError("Enter your name.");
-    if (!emailOk(email)) return setError("Enter a valid email address, like name@example.com.");
+    const fields = { name, email, plan: plan.id };
+    const r = checkSubscription(fields);
+    if (!r.ok) return setError(r.error);
     setError("");
     setSending(true);
     try {
-      await sendNetlifyForm("subscribe", { name, email, plan: `${plan.label} (${plan.price})` });
+      await postJson("/api/subscriptions", { ...fields, company: new FormData(e.currentTarget).get("company") });
       setDone(`${plan.label} plan for ${email}`);
-    } catch {
-      setError("Your signup didn't go through. Check your connection and try again.");
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
       setSending(false);
     }
@@ -61,7 +63,7 @@ export default function Subscribe() {
       </section>
       <section className="pg-cream">
         <div className="pg-wrap pg-split">
-          <Tabs tabs={PLANS} active={active} label="Plans" onChange={(id) => setParams({ plan: id }, { replace: true })}>
+          <Tabs tabs={PLANS} active={active} label="Plans" onChange={setActive}>
             {(p) => (
               <div className="pg-plan">
                 <p className="serif pg-plan-price">{p.price}</p>
@@ -87,6 +89,7 @@ export default function Subscribe() {
             ) : (
               <form onSubmit={submit} noValidate>
                 <h2 className="serif">Start the {plan.label.toLowerCase()} plan</h2>
+                <input className="pg-honey" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 <label>
                   Name
                   <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />

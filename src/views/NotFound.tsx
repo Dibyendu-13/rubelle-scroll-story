@@ -1,5 +1,7 @@
-import { Link } from "react-router";
-import { PageLayout } from "../ui/PageLayout";
+"use client";
+
+import Link from "next/link";
+import { PageLayout } from "@/ui/PageLayout";
 
 export default function NotFound() {
   return (
@@ -10,7 +12,7 @@ export default function NotFound() {
           <h1 className="serif pg-h1">NOTHING POURED HERE</h1>
           <p className="pg-lead">This page doesn't exist. The address may be mistyped.</p>
           <div className="pg-actions">
-            <Link to="/" className="pill">
+            <Link href="/" className="pill">
               Back to the story
             </Link>
           </div>

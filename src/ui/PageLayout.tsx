@@ -1,8 +1,10 @@
+"use client";
+
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
-import { ChatButton, Nav } from "../components/Chrome";
-import { useBag } from "./bag";
-import { PAGES, SiteMenu } from "./SiteMenu";
+import Link from "next/link";
+import { ChatButton, Nav } from "@/components/Chrome";
+import { useBag } from "@/ui/bag";
+import { PAGES, SiteMenu } from "@/ui/SiteMenu";
 
 /** Layout for every page except the scroll story: solid nav, content, footer. */
 export function PageLayout({ title, children }: { title: string; children: ReactNode }) {
@@ -33,14 +35,14 @@ export function PageLayout({ title, children }: { title: string; children: React
           <p className="serif pg-footer-brand">RUBELLE</p>
           <nav aria-label="Footer">
             {PAGES.map((p) => (
-              <Link key={p.to} to={p.to}>
+              <Link key={p.to} href={p.to}>
                 {p.label}
               </Link>
             ))}
           </nav>
           <p className="pg-footer-note">
-            Rubelle is a fictional dessert house made for this demo. Messages and signups are collected with Netlify Forms; the
-            bag takes no payment.
+            Rubelle is a fictional dessert house made for this demo. Orders, messages and signups are saved for the kitchen;
+            nothing is charged online.
           </p>
         </div>
       </footer>

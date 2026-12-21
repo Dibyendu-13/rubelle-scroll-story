@@ -226,3 +226,27 @@ html.menu-open{overflow:hidden}
 .pg-contact-list a{overflow-wrap:normal;white-space:nowrap}
 @media (max-width:900px){.pg-contact-head{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:400px){.pg-contact-list a{white-space:normal;overflow-wrap:anywhere}}
+
+/* ---------- checkout ---------- */
+.pg-honey{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.pg-checkout{padding-top:clamp(110px,12vw,150px);min-height:80vh}
+.pg-checkout-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:40px;align-items:start}
+.pg-checkout-h{margin:0 0 18px;font-size:clamp(40px,4.4vw,60px);color:var(--creamHead)}
+.pg-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pg-choice{border:0;margin:0;padding:0;display:grid;gap:10px}
+.pg-choice legend{font-weight:500;font-size:15px;margin-bottom:8px}
+.pg-choice label{display:flex!important;align-items:center;gap:10px;font-weight:400!important;border:1px solid rgba(42,14,12,.2);border-radius:10px;padding:12px 14px;cursor:pointer}
+.pg-choice label:has(input:checked){border-color:var(--fruit);background:#fff3ee}
+.pg-choice input{accent-color:var(--fruit);width:18px;height:18px;min-height:0}
+.pg-small{font-size:13px;margin:0;text-align:center}
+.pg-summary{top:110px}
+.pg-receipt{max-width:640px;margin:0 auto;text-align:center;background:#fffaf6;border:1px solid rgba(42,14,12,.12);border-radius:18px;padding:clamp(28px,5vw,56px)}
+.pg-receipt p{line-height:1.6}
+.pg-receipt .pg-actions{justify-content:center}
+.pg-receipt-k{margin:0;color:var(--fruit);font-weight:600}
+.pg-receipt-no{margin:6px 0 14px;font-size:clamp(44px,6vw,72px);color:var(--creamHead);letter-spacing:.02em}
+.pill-quiet-dark{color:var(--textD);border-color:var(--textD)!important}
+.pg-bag .pill{text-decoration:none}
+button:disabled{opacity:.6;cursor:progress}
+@media (max-width:900px){.pg-checkout-grid{grid-template-columns:minmax(0,1fr)}.pg-summary{order:-1}}
+@media (max-width:560px){.pg-two{grid-template-columns:minmax(0,1fr)}}

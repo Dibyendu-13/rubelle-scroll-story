@@ -1,6 +1,6 @@
 /* Rubelle — Strawberry Slow Melt. Styles ported 1:1 from the single-file page. */
-@font-face{font-family:"Bodoni Moda";src:url("./assets/fonts/bodoni-moda-variable.woff2") format("woff2");font-weight:400 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Inter";src:url("./assets/fonts/inter-variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("/fonts/bodoni-moda-variable.woff2") format("woff2");font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("/fonts/inter-variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 
 :root{
   --night:#1e0708;--stage:#631112;--cream:#F7E5D9;--fruit:#8A2520;--accent:#D28A6A;

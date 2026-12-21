@@ -1,8 +1,11 @@
+"use client";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
-import { FLAVOURS, MENU, formatPrice } from "../catalog";
-import { loadCutout } from "../engine/cutout";
-import { Swatch } from "./Swatch";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { FLAVOURS, MENU, formatPrice } from "@/catalog";
+import { loadCutout } from "@/engine/cutout";
+import { Swatch } from "@/ui/Swatch";
 
 export const PAGES = [
   { to: "/", label: "Home", blurb: "The strawberry slow melt, scroll by scroll." },
@@ -76,7 +79,7 @@ function Preview({ to, berry }: { to: string; berry: string | null }): ReactNode
 /** Full-screen menu opened from the burger. Hover or focus a page to preview it; Escape or a link closes it. */
 export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { pathname } = useLocation();
+  const pathname = usePathname();
   const current = PAGES.find((p) => p.to === pathname)?.to ?? "/";
   const [shown, setShown] = useState<string>(current);
   const [berry, setBerry] = useState<string | null>(null);
@@ -130,7 +133,7 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
             {PAGES.map((p, i) => (
               <li key={p.to} style={{ animationDelay: `${60 + i * 50}ms` }}>
                 <Link
-                  to={p.to}
+                  href={p.to}
                   onClick={onClose}
                   onMouseEnter={() => setShown(p.to)}
                   onFocus={() => setShown(p.to)}

@@ -1,22 +1,16 @@
-import { useNavigate, useSearchParams } from "react-router";
-import { FLAVOURS, SHOP, formatPrice } from "../catalog";
-import { Swatch } from "../ui/Swatch";
-import { useBag } from "../ui/bag";
-import { PageLayout } from "../ui/PageLayout";
-import { Tabs } from "../ui/Tabs";
+"use client";
+
+import Link from "next/link";
+import { useTabParam } from "@/ui/useTabParam";
+import { FLAVOURS, SHOP, formatPrice } from "@/catalog";
+import { Swatch } from "@/ui/Swatch";
+import { useBag } from "@/ui/bag";
+import { PageLayout } from "@/ui/PageLayout";
+import { Tabs } from "@/ui/Tabs";
 
 export default function Shop() {
-  const [params, setParams] = useSearchParams();
-  const active = SHOP.some((t) => t.id === params.get("tab")) ? params.get("tab")! : SHOP[0]!.id;
+  const [active, setActive] = useTabParam("tab", SHOP.map((t) => t.id));
   const bag = useBag();
-  const navigate = useNavigate();
-
-  const requestOrder = () => {
-    const lines = bag.lines.map((l) => `${l.qty} × ${l.item.name} (${formatPrice(l.item.price * l.qty)})`);
-    navigate("/contact", {
-      state: { topic: "order", message: `I'd like to order:\n${lines.join("\n")}\n\nTotal: ${formatPrice(bag.total)}` },
-    });
-  };
 
   return (
     <PageLayout title="Shop">
@@ -39,7 +33,7 @@ export default function Shop() {
       <section className="pg-cream">
         <div className="pg-wrap pg-shop">
           <div>
-            <Tabs tabs={SHOP} active={active} label="Shop categories" onChange={(id) => setParams({ tab: id }, { replace: true })}>
+            <Tabs tabs={SHOP} active={active} label="Shop categories" onChange={setActive}>
               {(tab) => (
                 <ul className="pg-products">
                   {tab.items.map((it) => {
@@ -98,9 +92,9 @@ export default function Shop() {
                   <span>Total</span>
                   <span>{formatPrice(bag.total)}</span>
                 </p>
-                <button type="button" className="pill pill-dark pg-wide" onClick={requestOrder}>
-                  Request this order
-                </button>
+                <Link href="/checkout" className="pill pill-dark pg-wide">
+                  Checkout
+                </Link>
                 <button type="button" className="pg-link pg-clear" onClick={bag.clear}>
                   Empty the bag
                 </button>

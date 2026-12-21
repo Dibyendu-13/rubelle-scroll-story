@@ -1,2 +1,12 @@
 node_modules
+.next
+out
 dist
+.netlify
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+test-results
+playwright-report
