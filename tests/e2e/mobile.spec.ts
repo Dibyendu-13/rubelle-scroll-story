@@ -6,7 +6,10 @@ for (const path of ["/", "/story", "/menu", "/shop", "/checkout", "/subscribe", 
   test(`${path} fits a phone screen`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("load");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // On phones an over-wide page makes the browser zoom out and widen innerWidth, so check against the real 390.
+    const { inner, scroll } = await page.evaluate(() => ({ inner: innerWidth, scroll: document.documentElement.scrollWidth }));
+    expect(inner).toBe(390);
+    expect(scroll).toBeLessThanOrEqual(390);
   });
 }
 

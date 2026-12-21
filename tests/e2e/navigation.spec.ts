@@ -47,6 +47,65 @@ test.describe("site menu", () => {
     await expect(page).toHaveURL("/story");
   });
 
+  test("scrolls through the pages with the wheel and arrow keys, and Enter opens one", async ({ page }) => {
+    await page.goto("/story");
+    await openMenu(page);
+    const middle = page.locator('.site-menu li[data-dist="0"] a');
+    const preview = page.locator(".site-menu .mp");
+    await expect(middle).toHaveText(/Our story/);
+    await page.mouse.move(300, 400);
+    await page.mouse.wheel(0, 100);
+    await expect(middle).toHaveText("Menu");
+    await expect(preview).toHaveAttribute("data-page", "/menu");
+    await page.waitForTimeout(250);
+    await page.mouse.wheel(0, 100);
+    await expect(middle).toHaveText("Shop");
+    await expect(preview).toHaveAttribute("data-page", "/shop"); // not whatever slid under the still pointer
+    await page.keyboard.press("ArrowDown");
+    await expect(middle).toHaveText("Subscribe");
+    await page.keyboard.press("End");
+    await expect(middle).toHaveText("Contact");
+    await page.keyboard.press("ArrowDown"); // stops at the end
+    await expect(middle).toHaveText("Contact");
+    await page.keyboard.press("Home");
+    await expect(middle).toHaveText(/Home/);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(middle).toHaveText("Menu");
+    await expect(middle).toBeFocused();
+    const box = await middle.boundingBox();
+    const vh = page.viewportSize()!.height;
+    expect(Math.abs(box!.y + box!.height / 2 - vh / 2)).toBeLessThan(vh * 0.2); // near the middle
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/menu");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0); // the page behind never scrolled
+  });
+
+  test("shows every page when they all fit, wherever the selection is", async ({ page }) => {
+    for (const start of ["/", "/contact"]) {
+      await page.goto(start);
+      await openMenu(page);
+      for (const a of await page.locator(".site-menu nav a").all()) await expect(a).toBeInViewport({ ratio: 0.9 });
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  test("on a short screen the list scrolls to reach every page", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 360 });
+    await page.goto("/story");
+    await openMenu(page);
+    await page.mouse.move(200, 180);
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(200);
+    }
+    const contact = page.locator(".site-menu nav a", { hasText: "Contact" });
+    await expect(contact).toBeInViewport({ ratio: 0.9 });
+    await contact.click();
+    await expect(page).toHaveURL("/contact");
+  });
+
   test("keeps keyboard focus inside while open", async ({ page }) => {
     await page.goto("/story");
     await openMenu(page);

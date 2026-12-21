@@ -250,3 +250,49 @@ html.menu-open{overflow:hidden}
 button:disabled{opacity:.6;cursor:progress}
 @media (max-width:900px){.pg-checkout-grid{grid-template-columns:minmax(0,1fr)}.pg-summary{order:-1}}
 @media (max-width:560px){.pg-two{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- site menu: fit the screen height, scroll when it can't ---------- */
+.site-menu{overflow-y:auto;overscroll-behavior:contain;justify-content:safe center;padding-top:clamp(64px,9vh,96px);padding-bottom:clamp(20px,4vh,40px)}
+.site-menu li a{font-size:clamp(34px,min(7.5vw,10.5vh),96px)}
+.site-menu ol{gap:clamp(0px,.6vh,10px)}
+.site-menu-close{position:fixed}
+.site-menu-note{position:static;margin:clamp(16px,3vh,32px) 0 0;flex:none}
+.site-menu-preview{min-height:min(52vh,480px)}
+.mp-art{min-height:min(32vh,300px)}
+.mp-berry{width:min(300px,32vh)}
+@media (max-height:520px){.site-menu-preview{display:none}}
+
+/* ---------- site menu as a scroll list ---------- */
+.site-menu{overflow:hidden;justify-content:flex-start;padding-top:clamp(56px,8vh,88px)}
+.site-menu-grid{flex:1 1 auto;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.site-menu-wheel{position:relative;display:flex;align-items:stretch;gap:clamp(16px,2.4vw,36px);min-height:0}
+.site-menu-rail{flex:none;align-self:center;width:2px;height:min(56%,380px);background:rgba(248,238,230,.14);border-radius:2px;overflow:hidden}
+.site-menu-rail i{display:block;width:100%;background:var(--accent);transition:height .55s cubic-bezier(.22,1,.36,1)}
+.site-menu-wheel nav{flex:1;min-width:0;height:100%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 84%,transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 84%,transparent 100%)}
+.site-menu-wheel ol{gap:clamp(2px,1vh,14px);transition:transform .55s cubic-bezier(.22,1,.36,1);will-change:transform}
+.site-menu li a{font-size:clamp(40px,min(8vw,12vh),112px)}
+.site-menu li{transform-origin:left center;transition:opacity .45s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+.site-menu li[data-dist="0"]{opacity:1}
+.site-menu li[data-dist="0"] a{color:var(--textL)}
+.site-menu li[data-dist="0"] a[aria-current=page]{color:var(--accent)}
+.site-menu li[data-dist="1"]{opacity:.5;transform:scale(.9)}
+.site-menu li[data-dist="2"]{opacity:.26;transform:scale(.82)}
+.site-menu li[data-dist="3"]{opacity:.12;transform:scale(.76)}
+.site-menu li:not([data-dist="0"]):has(a.is-shown){opacity:.9}
+.site-menu-preview{align-self:center}
+.site-menu-note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.site-menu-hint{color:rgba(248,238,230,.45)}
+@media (hover:none){.site-menu-hint{display:none}}
+@media (prefers-reduced-motion:reduce){.site-menu-wheel ol,.site-menu li,.site-menu-rail i{transition:none}}
+
+/* Shop shelf: five equal columns that shrink with the screen, so the page never gets wider than a phone */
+.pg-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.pg-shelf li{min-width:0}
+.pg-shelf li span{overflow-wrap:anywhere;line-height:1.25}
+.pg-shelf .pg-swatch{width:min(84px,13vw)!important;height:min(84px,13vw)!important}
+@media (max-width:560px){.pg-shelf li span{font-size:11px}}
+.site-menu-wheel nav{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%)}
+.site-menu-wheel ol{padding:clamp(12px,4vh,40px) 0}
+.site-menu li{animation-fill-mode:backwards}

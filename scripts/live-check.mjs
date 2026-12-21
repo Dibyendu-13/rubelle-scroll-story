@@ -8,7 +8,7 @@
  *
  *   npm run test:live                                   # against http://localhost:3000 (run `npm run dev` first)
  *   npm run test:live -- https://strawberrycakes.netlify.app
- *   npm run test:live -- --clean                         # also delete the test records afterwards
+ *   npm run test:live -- --clean                         # only delete the test records (no checks)
  *
  * Reads MONGODB_URL (and MONGODB_DB, default "rubelle") from the environment or .env.
  */
@@ -43,9 +43,30 @@ const send = async (path, body) => {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 };
 
-console.log(`Live check: site ${base} → database "${dbName}"\n`);
 const client = await MongoClient.connect(url, { serverSelectionTimeoutMS: 15000 });
 const db = client.db(dbName);
+
+if (clean) {
+  const r = await Promise.all(["orders", "messages", "subscriptions"].map((c) => db.collection(c).deleteMany({ email: EMAIL })));
+  const n = r.reduce((sum, x) => sum + x.deletedCount, 0);
+  console.log(`Removed ${n} test record${n === 1 ? "" : "s"} (${EMAIL}) from database "${dbName}".`);
+  await client.close();
+  process.exit(0);
+}
+
+console.log(`Live check: site ${base} → database "${dbName}"\n`);
+// Make sure the address really is this site before checking anything.
+const probe = await send("/api/messages", {}).catch(() => ({ status: 0, body: {} }));
+if (probe.status !== 422) {
+  console.error(
+    probe.status === 0
+      ? `Nothing is answering at ${base}. Start the site with \`npm run dev\` (or pass the live address).`
+      : `${base} answered ${probe.status} instead of the Rubelle API. Is another app using that port? Pass the right address, e.g.\n  npm run test:live -- http://localhost:3001`,
+  );
+  await client.close();
+  process.exit(1);
+}
+
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
 
 try {
@@ -95,13 +116,8 @@ try {
   failures++;
   console.error(`\n  ✗ ${e.message}\n    Is the site running at ${base}?`);
 } finally {
-  if (clean) {
-    const r = await Promise.all(["orders", "messages", "subscriptions"].map((c) => db.collection(c).deleteMany({ email: EMAIL })));
-    console.log(`\nRemoved ${r.reduce((n, x) => n + x.deletedCount, 0)} test records.`);
-  } else {
-    console.log(`\nTest records kept: look for ${EMAIL} in ${dbName}.orders / messages / subscriptions.`);
-    console.log("Remove them with: npm run test:live -- --clean");
-  }
+  console.log(`\nTest records kept: look for ${EMAIL} in ${dbName}.orders / messages / subscriptions.`);
+  console.log("Remove them with: npm run test:live -- --clean");
   await client.close();
 }
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll live checks passed.");
