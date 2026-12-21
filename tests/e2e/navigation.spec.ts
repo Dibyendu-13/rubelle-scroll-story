@@ -53,7 +53,7 @@ test.describe("site menu", () => {
     const middle = page.locator('.site-menu li[data-dist="0"] a');
     const preview = page.locator(".site-menu .mp");
     await expect(middle).toHaveText(/Our story/);
-    await page.mouse.move(300, 400);
+    await page.mouse.move(1000, 690); // over the menu but not on a page name, so hover doesn't pick one
     await page.mouse.wheel(0, 100);
     await expect(middle).toHaveText("Menu");
     await expect(preview).toHaveAttribute("data-page", "/menu");
@@ -80,6 +80,36 @@ test.describe("site menu", () => {
     await expect(page).toHaveURL("/menu");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await page.evaluate(() => scrollY)).toBe(0); // the page behind never scrolled
+  });
+
+  test("hovering a page selects it, so only one page is ever highlighted", async ({ page }) => {
+    await page.goto("/story");
+    await openMenu(page);
+    const menu = page.getByRole("dialog");
+    const selected = menu.locator('li[data-dist="0"] a');
+    for (const name of ["Shop", "Home", "Contact"]) {
+      const link = menu.locator("nav a", { hasText: name });
+      const before = await link.boundingBox();
+      await link.hover();
+      await expect(selected).toHaveCount(1);
+      await expect(selected).toHaveText(new RegExp(name));
+      await expect(menu.locator(".mp")).toHaveAttribute("data-page", name === "Home" ? "/" : `/${name.toLowerCase()}`);
+      const after = await link.boundingBox();
+      // The page may scroll a little to come fully into view, but never out from under the pointer.
+      const pointerY = before!.y + before!.height / 2;
+      expect(pointerY).toBeGreaterThan(after!.y);
+      expect(pointerY).toBeLessThan(after!.y + after!.height);
+    }
+    // The marker glides to the selected page and sits beside it.
+    await expect
+      .poll(async () => {
+        const m = (await menu.locator(".site-menu-rail i").boundingBox())!;
+        const t = (await selected.boundingBox())!;
+        return m.y >= t.y - 2 && m.y + m.height <= t.y + t.height + 2;
+      })
+      .toBe(true);
+    await menu.locator("nav a", { hasText: "Contact" }).click();
+    await expect(page).toHaveURL("/contact");
   });
 
   test("shows every page when they all fit, wherever the selection is", async ({ page }) => {

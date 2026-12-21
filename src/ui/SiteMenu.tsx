@@ -88,26 +88,36 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
   const pathname = usePathname();
   const currentIndex = Math.max(0, PAGES.findIndex((p) => p.to === pathname));
   const current = PAGES[currentIndex]!.to;
-  const [center, setCenter] = useState(currentIndex); // the page in the middle of the list
-  const [shown, setShown] = useState<string>(current); // the page in the preview
+  const [center, setCenter] = useState(currentIndex); // the selected page: highlighted, marked and previewed
   const [offset, setOffset] = useState(0);
+  const offsetRef = useRef(0);
+  // How the list follows the selection: "center" (wheel, swipe, keys) slides it to the middle;
+  // "reveal" (hover) only scrolls if the page is partly hidden, so it doesn't slide away from the pointer.
+  const followRef = useRef<"center" | "reveal">("center");
+  const [marker, setMarker] = useState({ top: 0, height: 0 });
   const [berry, setBerry] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    followRef.current = "center";
     setCenter(currentIndex);
-    setShown(current);
     loadCutout().then(setBerry, () => {});
   }, [open, current, currentIndex]);
 
-  /** Move the selection by one page (clamped), keep focus on it and update the preview. */
+  /** Move the selection by one page (clamped) and keep keyboard focus on it. */
   const step = useCallback((dir: number) => {
+    followRef.current = "center";
     setCenter((c) => {
       const next = Math.min(PAGES.length - 1, Math.max(0, c + dir));
-      setShown(PAGES[next]!.to);
       listRef.current?.querySelectorAll<HTMLElement>("a")[next]?.focus({ preventScroll: true });
       return next;
     });
+  }, []);
+
+  /** Select the page under the pointer (or focused by Tab). */
+  const select = useCallback((i: number) => {
+    followRef.current = "reveal";
+    setCenter(i);
   }, []);
 
   // Slide the list so the selected page sits as near the vertical middle as the list allows.
@@ -118,10 +128,25 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
       const list = listRef.current;
       const li = list?.children[center] as HTMLElement | undefined;
       if (!nav || !list || !li) return;
-      // Aim for the middle, but never slide a page out of view when the whole list fits.
-      const room = nav.clientHeight - list.offsetHeight;
-      const want = nav.clientHeight / 2 - (li.offsetTop + li.offsetHeight / 2);
-      setOffset(Math.min(Math.max(want, Math.min(0, room)), Math.max(0, room)));
+      // Aim for the middle (or, for hover, just keep the page in view), but never slide a page out of
+      // view when the whole list fits.
+      const navH = nav.clientHeight;
+      const room = navH - list.offsetHeight;
+      let want = navH / 2 - (li.offsetTop + li.offsetHeight / 2);
+      if (followRef.current === "reveal") {
+        const edge = navH * 0.08; // the faded band at the top and bottom
+        const top = offsetRef.current + li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        want = offsetRef.current;
+        if (top < edge) want += edge - top;
+        else if (bottom > navH - edge) want -= bottom - (navH - edge);
+      }
+      const next = Math.min(Math.max(want, Math.min(0, room)), Math.max(0, room));
+      offsetRef.current = next;
+      setOffset(next);
+      // The accent marker sits beside the selected page's text.
+      const link = li.querySelector("a")!;
+      setMarker({ top: next + li.offsetTop + link.offsetHeight * 0.18, height: link.offsetHeight * 0.64 });
     };
     place();
     addEventListener("resize", place);
@@ -132,18 +157,48 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
   useEffect(() => {
     const el = ref.current;
     if (!open || !el) return;
+    // One flick = one page. The first step comes as soon as a gesture starts. After that only a steady
+    // push steps again (every 600 ms): the coasting tail a trackpad or Magic Mouse sends after a flick
+    // keeps shrinking, so it never counts.
     let acc = 0;
-    let lock = 0;
+    let last = 0;
+    let lastStep = -Infinity;
+    let stepsThisGesture = 0;
+    let lastAbs = 0;
     let touchY: number | null = null;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      e.stopPropagation();
       const now = performance.now();
-      if (now < lock) return;
-      acc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-      if (Math.abs(acc) >= 40) {
-        step(Math.sign(acc));
+      const abs = Math.abs(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY);
+      const dir = Math.sign(e.deltaY);
+      // Coasting: each delta smaller than the one before, in the same direction.
+      const coasting = abs < lastAbs && dir === Math.sign(acc || dir) && now - last < 700;
+      // A pause starts a new gesture, unless the deltas are still shrinking (a busy page can bunch events up).
+      if (now - last > 220 && !coasting) {
         acc = 0;
-        lock = now + 140;
+        stepsThisGesture = 0;
+      }
+      if (acc !== 0 && dir !== Math.sign(acc)) acc = 0; // changed direction
+      last = now;
+      lastAbs = abs;
+      if (stepsThisGesture === 0) {
+        acc += dir * abs;
+        if (Math.abs(acc) >= 24) {
+          step(dir);
+          stepsThisGesture = 1;
+          lastStep = now;
+          acc = 0;
+        }
+      } else if (!coasting) {
+        // A steady push keeps going, one page every 600 ms.
+        acc += dir * abs;
+        if (now - lastStep >= 600 && Math.abs(acc) >= 120) {
+          step(dir);
+          stepsThisGesture++;
+          lastStep = now;
+          acc = 0;
+        }
       }
     };
     const onTouchStart = (e: TouchEvent) => (touchY = e.touches[0]?.clientY ?? null);
@@ -151,7 +206,7 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
       const y = e.touches[0]?.clientY;
       if (touchY === null || y === undefined) return;
       e.preventDefault();
-      if (Math.abs(touchY - y) >= 44) {
+      if (Math.abs(touchY - y) >= 56) {
         step(Math.sign(touchY - y));
         touchY = y;
       }
@@ -203,7 +258,7 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
   }, [open, onClose, step]);
 
   if (!open) return null;
-  const page = PAGES.find((p) => p.to === shown)!;
+  const page = PAGES[center]!;
   return (
     <div className="site-menu" role="dialog" aria-modal="true" aria-label="Site menu" ref={ref}>
       <button type="button" className="site-menu-close" onClick={onClose} aria-label="Close menu">
@@ -214,7 +269,7 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
       <div className="site-menu-grid">
         <div className="site-menu-wheel">
           <div className="site-menu-rail" aria-hidden="true">
-            <i style={{ height: `${((center + 1) / PAGES.length) * 100}%` }} />
+            <i style={{ transform: `translateY(${marker.top}px)`, height: marker.height }} />
           </div>
           <nav aria-label="Site" ref={navRef}>
             <ol ref={listRef} style={{ transform: `translateY(${offset}px)` }}>
@@ -223,10 +278,10 @@ export function SiteMenu({ open, onClose }: { open: boolean; onClose: () => void
                   <Link
                     href={p.to}
                     onClick={onClose}
-                    onMouseMove={() => p.to !== shown && setShown(p.to)}
-                    onFocus={() => setShown(p.to)}
+                    onMouseMove={() => i !== center && select(i)}
+                    onFocus={() => i !== center && select(i)}
                     aria-current={p.to === current ? "page" : undefined}
-                    className={"serif" + (p.to === shown ? " is-shown" : "")}
+                    className="serif"
                   >
                     {p.label}
                     {p.to === current ? <span className="site-menu-here">You're here</span> : null}

@@ -118,6 +118,7 @@ export class ScrollStory {
     };
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (this.root.classList.contains("menu-open")) return; // the site menu is scrolling, not the page
       e.preventDefault();
       const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (!this.smoothing) this.sTarget = this.sCur = scrollY;
@@ -232,7 +233,13 @@ export class ScrollStory {
   /* ---------- per frame ---------- */
 
   private frame = (now: number) => {
+    // While the full-screen site menu covers the page, skip the work; pick up where it was when it closes.
     if (this.disposed) return;
+    if (this.root.classList.contains("menu-open")) {
+      this.lastT = now;
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const dt = Math.min(64, now - this.lastT);
     this.lastT = now;
     if (this.smoothing) {
