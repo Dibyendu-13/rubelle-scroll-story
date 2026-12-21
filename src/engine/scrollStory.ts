@@ -1,5 +1,4 @@
 import {
-  ASSETS,
   CAKE_TOP,
   CREAM_TOP,
   P_MAX,
@@ -11,7 +10,7 @@ import {
   portraitFocus,
 } from "../config";
 import { loadCutout, loadPoster } from "./cutout";
-import { CAP_H, CAP_W, Clip } from "./frameCache";
+import { CAP_H, CAP_W, type Clip, sharedClips, startCaptureOnce } from "./frameCache";
 import { Keyer } from "./keyer";
 import { clamp, mapLin, ramp } from "./math";
 
@@ -40,8 +39,8 @@ export class ScrollStory {
   private reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private root = document.documentElement;
   private keyer: Keyer | null = null;
-  private clip1 = new Clip(ASSETS.video1.url, ASSETS.video1.frames);
-  private clip2 = new Clip(ASSETS.video2.url, ASSETS.video2.frames);
+  private clip1 = sharedClips().clip1;
+  private clip2 = sharedClips().clip2;
   private poster: HTMLCanvasElement | null = null;
 
   // layout
@@ -108,8 +107,7 @@ export class ScrollStory {
       this.timers.push(
         window.setTimeout(() => {
           if (this.disposed) return;
-          void this.clip1.capture();
-          void this.clip2.capture();
+          startCaptureOnce();
         }, 1300),
       );
     }
@@ -143,7 +141,9 @@ export class ScrollStory {
       removeEventListener("resize", onResize);
       removeEventListener("wheel", onWheel);
       removeEventListener("scroll", onScroll);
+      this.clip1.onFrame = this.clip2.onFrame = () => {};
       document.body.className = "";
+      this.root.classList.remove("pt");
     };
   }
 

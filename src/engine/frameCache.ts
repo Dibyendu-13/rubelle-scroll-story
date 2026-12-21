@@ -153,3 +153,24 @@ export class Clip {
     return clamp(t * FPS, 0, this.n - 1);
   }
 }
+
+/* ---------- One set of clips per visit ---------- */
+
+import { ASSETS } from "../config";
+
+let shared: { clip1: Clip; clip2: Clip; started: boolean } | null = null;
+
+/** The two clips, shared across mounts so leaving and returning to the home page never re-downloads them. */
+export function sharedClips() {
+  if (!shared) shared = { clip1: new Clip(ASSETS.video1.url, ASSETS.video1.frames), clip2: new Clip(ASSETS.video2.url, ASSETS.video2.frames), started: false };
+  return shared;
+}
+
+/** Starts capturing both clips once per visit. */
+export function startCaptureOnce() {
+  const c = sharedClips();
+  if (c.started) return;
+  c.started = true;
+  void c.clip1.capture();
+  void c.clip2.capture();
+}

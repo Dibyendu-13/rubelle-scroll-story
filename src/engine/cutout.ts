@@ -2,8 +2,11 @@ import { ASSETS } from "../config";
 import { clamp } from "./math";
 
 /** Builds the poster: the still at its scale, centred on flat green, as video 1's first frame. */
+let posterP: Promise<HTMLCanvasElement> | null = null;
+let cutoutP: Promise<string> | null = null;
+
 export function loadPoster(width: number, height: number): Promise<HTMLCanvasElement> {
-  return new Promise((resolve, reject) => {
+  return (posterP ??= new Promise((resolve, reject) => {
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => {
@@ -21,12 +24,12 @@ export function loadPoster(width: number, height: number): Promise<HTMLCanvasEle
     };
     im.onerror = reject;
     im.src = ASSETS.still(1440);
-  });
+  }));
 }
 
 /** Keys the still once on the CPU and crops the item: a PNG data URL for the cut-outs. */
 export function loadCutout(): Promise<string> {
-  return new Promise((resolve, reject) => {
+  return (cutoutP ??= new Promise((resolve, reject) => {
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => {
@@ -67,5 +70,5 @@ export function loadCutout(): Promise<string> {
     };
     im.onerror = reject;
     im.src = ASSETS.still(720);
-  });
+  }));
 }

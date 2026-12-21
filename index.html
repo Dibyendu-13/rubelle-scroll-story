@@ -11,6 +11,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Netlify Forms: React draws the real forms, so these hidden copies tell Netlify's deploy scan which forms and fields exist. -->
+    <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input name="bot-field" /><input name="name" /><input name="email" /><input name="topic" /><textarea name="message"></textarea>
+    </form>
+    <form name="subscribe" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input name="bot-field" /><input name="name" /><input name="email" /><input name="plan" />
+    </form>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,19 +1,28 @@
 import type { Ref } from "react";
+import { Link } from "react-router";
 import { COPY } from "../config";
 
-/** Fixed navigation. Its colour flips over the cream section (body.light-nav). */
-export function Nav() {
+/**
+ * Fixed navigation. On the home page its colour flips over the cream section
+ * (body.light-nav); on other pages it sits on a solid bar and shows the bag.
+ */
+export function Nav({ onMenu, variant = "home", bagCount = 0 }: { onMenu: () => void; variant?: "home" | "page"; bagCount?: number }) {
   return (
-    <header className="nav">
-      <div className="brand" data-rv="">
+    <header className={variant === "page" ? "nav nav-solid" : "nav"}>
+      <Link to="/" className="brand" data-rv="" aria-label="Rubelle home">
         <span className="wm serif">{COPY.brand}</span>
         <span className="tag">{COPY.tagline}</span>
-      </div>
+      </Link>
       <div className="nav-r" data-rv="">
-        <button type="button" className="sub">
+        {variant === "page" ? (
+          <Link to="/shop#bag" className="nav-bag" aria-label={`Bag, ${bagCount} item${bagCount === 1 ? "" : "s"}`}>
+            Bag <span className="nav-bag-n">{bagCount}</span>
+          </Link>
+        ) : null}
+        <Link to="/subscribe" className="sub">
           {COPY.subscribe}
-        </button>
-        <button type="button" className="burger" aria-label="Menu">
+        </Link>
+        <button type="button" className="burger" aria-label="Open menu" aria-haspopup="dialog" onClick={onMenu}>
           <i />
           <i />
           <i />
@@ -47,11 +56,11 @@ export function PlusMark() {
 
 export function ChatButton() {
   return (
-    <button type="button" className="chat" aria-label="Chat">
+    <Link to="/contact" className="chat" aria-label="Contact us">
       <svg viewBox="0 0 32 32" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round">
         <path d="M16 5C9.4 5 4.5 9.2 4.5 14.6c0 3.1 1.6 5.8 4.1 7.6l-.9 4.6 5-2.6c1 .2 2.1.3 3.3.3 6.6 0 11.5-4.3 11.5-9.9S22.6 5 16 5z" />
       </svg>
-    </button>
+    </Link>
   );
 }
 

@@ -1,4 +1,6 @@
 import { Fragment, type CSSProperties, type Ref } from "react";
+import { Link } from "react-router";
+import { FLAVOURS } from "../catalog";
 import { COPY } from "../config";
 
 /** Lines joined with <br/>, as in the original copy. */
@@ -13,46 +15,63 @@ function Lines({ lines }: { lines: readonly string[] }) {
 
 const delay = (d: string) => ({ "--d": d }) as CSSProperties;
 
-export function Hero({ miniBerryRef, dotsRef }: { miniBerryRef: Ref<HTMLImageElement>; dotsRef: Ref<HTMLDivElement> }) {
-  const h = COPY.hero;
+interface HeroProps {
+  miniBerryRef: Ref<HTMLImageElement>;
+  dotsRef: Ref<HTMLDivElement>;
+  slide: number;
+  onSlide: (i: number) => void;
+}
+
+/** Hero with a flavour slider: the arrows and dots change the copy; the video stays the same. */
+export function Hero({ miniBerryRef, dotsRef, slide, onSlide }: HeroProps) {
+  const f = FLAVOURS[slide]!;
+  const n = FLAVOURS.length;
   return (
-    <section className="s-hero" id="hero">
+    <section className="s-hero" id="hero" aria-roledescription="carousel" aria-label="Flavours">
       <img className="mini-berry" ref={miniBerryRef} alt="" />
-      <button type="button" className="arrow l" aria-label="Previous">
+      <button type="button" className="arrow l" aria-label="Previous flavour" onClick={() => onSlide((slide - 1 + n) % n)}>
         <svg viewBox="0 0 28 20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M27 10H2M10 2 2 10l8 8" />
         </svg>
       </button>
-      <button type="button" className="arrow r" aria-label="Next">
+      <button type="button" className="arrow r" aria-label="Next flavour" onClick={() => onSlide((slide + 1) % n)}>
         <svg viewBox="0 0 28 20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M1 10h25M18 2l8 8-8 8" />
         </svg>
       </button>
-      <div className="hero-copy">
-        <div className="label" data-rv="">
-          {h.label}
-          <b>{h.labelBold}</b>
+      <div className="hero-copy" aria-live="polite">
+        <div className="hero-slide" key={f.id}>
+          <div className="label" data-rv="">
+            Section 1 — <b>{f.name.toUpperCase()}</b>
+          </div>
+          <h1 className="h1 serif">
+            {f.title.map((line) => (
+              <span key={line} data-rv="">
+                {line}
+              </span>
+            ))}
+          </h1>
+          <p className="copy" data-rv="">
+            <Lines lines={f.body} />
+          </p>
         </div>
-        <h1 className="h1 serif">
-          {h.title.map((line) => (
-            <span key={line} data-rv="">
-              {line}
-            </span>
-          ))}
-        </h1>
-        <p className="copy" data-rv="">
-          <Lines lines={h.body} />
-        </p>
-        <button type="button" className="pill" data-rv="">
-          {h.button}
-        </button>
+        <Link to={`/story#${f.id}`} className="pill" data-rv="">
+          {COPY.hero.button}
+        </Link>
       </div>
       <div className="dots" ref={dotsRef} data-rv="">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
+        {FLAVOURS.map((fl, i) => (
+          <button
+            key={fl.id}
+            type="button"
+            className={i === slide ? "on" : undefined}
+            aria-label={`Show ${fl.name}`}
+            aria-current={i === slide ? "true" : undefined}
+            onClick={() => onSlide(i)}
+          >
+            <i />
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -127,9 +146,9 @@ export function PinnedOverlays({
       <img className="cta-berry" ref={ctaBerryRef} alt="" />
       <div className="cta" ref={ctaRef}>
         <h2 className="h2 serif">{COPY.cta.title}</h2>
-        <button type="button" className="pill">
+        <Link to="/shop" className="pill">
           {COPY.cta.button}
-        </button>
+        </Link>
       </div>
     </>
   );

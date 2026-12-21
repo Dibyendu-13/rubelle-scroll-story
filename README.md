@@ -34,3 +34,22 @@ src/
 
 The engine updates the canvas and styles through refs in a single animation loop, so
 scrolling never re-renders React. That keeps it as smooth as the plain HTML version.
+
+## Pages
+
+| Route | What's there |
+|---|---|
+| `/` | The scroll story. The hero arrows and dots slide through 5 flavours. |
+| `/story` | How it's made, plus each flavour (`/story#mango` etc. — the hero's Read More lands here) |
+| `/menu` | Tabs: Cakes, Plated, Drinks, Toppings (`?tab=drinks`) |
+| `/shop` | Tabs and a bag (kept in localStorage). "Request this order" pre-fills Contact. |
+| `/subscribe` | Plan tabs (`?plan=gift`) and a signup form |
+| `/contact` | Message form and FAQ (the chat bubble opens this) |
+
+The burger opens the full-screen site menu.
+
+### Forms (Netlify Forms)
+Contact (which also carries bag orders) and Subscribe post to Netlify Forms via `src/netlifyForm.ts`.
+The hidden forms in `index.html` let Netlify's deploy scan find them — keep their field names in sync with the pages.
+Submissions appear under Netlify → Forms. Under `npm run dev` nothing is sent; the payload is logged to the console instead.
+`public/_redirects` makes these routes work on Netlify after a refresh.
