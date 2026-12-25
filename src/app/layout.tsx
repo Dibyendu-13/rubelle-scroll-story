@@ -15,9 +15,10 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  appleWebApp: { capable: true, title: "Rubelle", statusBarStyle: "black" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1e0708" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   // The scroll engine adds classes to <html> and <body> after load, hence suppressHydrationWarning.
