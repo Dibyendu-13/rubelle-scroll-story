@@ -19,6 +19,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${E2E_PORT}`,
     viewport: { width: 1440, height: 900 },
+    // page.route() can't see requests a service worker handles; pwa.spec.ts turns it back on.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
     launchOptions: { executablePath, proxy, args: ["--autoplay-policy=no-user-gesture-required"] },
   },

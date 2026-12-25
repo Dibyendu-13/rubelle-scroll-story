@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { formatPrice } from "@/catalog";
-import { postJson } from "@/lib/api";
+import { NoAnswerError, postJson } from "@/lib/api";
 import { checkOrder } from "@/lib/validate";
+import { useOnline } from "@/pwa/useOnline";
 import { useBag } from "@/ui/bag";
 import { PageLayout } from "@/ui/PageLayout";
 
@@ -18,6 +19,7 @@ interface Placed {
 
 export default function Checkout() {
   const bag = useBag();
+  const online = useOnline();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,6 +32,7 @@ export default function Checkout() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!navigator.onLine) return; // the offline notice is already showing; nothing is sent
     const items = bag.lines.map((l) => ({ id: l.item.id, qty: l.qty }));
     const fields = { name, email, phone, fulfilment, address, note, items };
     const r = checkOrder(fields);
@@ -45,7 +48,11 @@ export default function Checkout() {
       bag.clear();
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof NoAnswerError
+          ? "The connection dropped, so we can't confirm your order. Your bag is still here. Check your connection and try again."
+          : (err as Error).message,
+      );
     } finally {
       setSending(false);
     }
@@ -129,8 +136,16 @@ export default function Checkout() {
                       {error}
                     </p>
                   ) : null}
-                  <button type="submit" className="pill pill-dark pg-wide" disabled={sending}>
-                    {sending ? "Placing order…" : `Place order · ${formatPrice(bag.total)}`}
+                  <div role="status">
+                    {online || sending ? null : (
+                      <p className="pg-offline">
+                        <strong>You're offline. No order has been placed.</strong> Your bag is saved on this device. Reconnect,
+                        then place the order.
+                      </p>
+                    )}
+                  </div>
+                  <button type="submit" className="pill pill-dark pg-wide" disabled={sending || !online}>
+                    {sending ? "Placing order…" : online ? `Place order · ${formatPrice(bag.total)}` : "Reconnect to place the order"}
                   </button>
                   <p className="pg-muted pg-small">You pay on pickup or delivery. Nothing is charged online.</p>
                 </form>

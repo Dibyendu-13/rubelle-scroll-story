@@ -310,3 +310,7 @@ button:disabled{opacity:.6;cursor:progress}
 .site-menu li a{cursor:pointer}
 .site-menu li a:focus-visible{outline:none}
 .site-menu li[data-dist="0"] a:focus-visible{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em;text-decoration-color:var(--accent)}
+
+/* ---------- offline notice at checkout ---------- */
+.pg-offline{margin:0;padding:14px 16px;border:1px solid #b3541e;border-left-width:4px;border-radius:10px;background:#fff3e6;color:#4a1210;line-height:1.5}
+.pg-offline strong{display:block}

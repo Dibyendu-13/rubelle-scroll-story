@@ -131,7 +131,7 @@ test.describe("checkout", () => {
     await expect(page.getByLabel("Name")).toHaveValue("Asha Rao"); // nothing to retype
   });
 
-  test("says so when the visitor is offline", async ({ page }) => {
+  test("doesn't claim an order when the connection drops while sending", async ({ page }) => {
     await fillBag(page, [{ name: "Shortcake slice", qty: 1 }]);
     await page.goto("/checkout");
     await page.route("**/api/orders", (r) => r.abort("internetdisconnected"));
@@ -139,7 +139,9 @@ test.describe("checkout", () => {
     await page.getByLabel("Email").fill("asha@example.com");
     await page.getByLabel("Mobile").fill("9876543210");
     await page.getByRole("button", { name: /Place order/ }).click();
-    await expect(formError(page)).toHaveText("You seem to be offline. Check your connection and try again.");
+    await expect(formError(page)).toContainText("we can't confirm your order");
+    await expect(page.locator(".pg-receipt")).toHaveCount(0);
+    await expect(bagCount(page)).toHaveText("1");
   });
 
   test("can't be sent twice while the first send is still going", async ({ page, db }) => {
