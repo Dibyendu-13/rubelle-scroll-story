@@ -15,17 +15,6 @@ export function PageLayout({ title, children }: { title: string; children: React
     document.title = `${title} — Rubelle`;
     document.documentElement.classList.remove("rv-pending");
   }, [title]);
-  // Same phone tier as the scroll story (html.pt), so the nav sizes the same way.
-  useEffect(() => {
-    const root = document.documentElement;
-    const set = () => root.classList.toggle("pt", innerWidth <= 820 || (innerHeight > innerWidth && innerWidth <= 1100));
-    set();
-    addEventListener("resize", set);
-    return () => {
-      removeEventListener("resize", set);
-      root.classList.remove("pt");
-    };
-  }, []);
   return (
     <div className="pg">
       <Nav variant="page" bagCount={count} onMenu={() => setMenuOpen(true)} />

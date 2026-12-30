@@ -60,7 +60,7 @@ export const P_MAX = 1.17;
 
 /** Scroll (viewport heights) → video 1 time (seconds). */
 export const V1_MAP: [number, number][] = [
-  [0, 0], [0.12, 1.0], [0.33, 1.85], [0.98, 2.4], [1.25, 3.0], [1.6, 3.62], [1.735, 3.75], [2.77, 6.12],
+  [0, 0], [0.24, 1.0], [0.48, 1.85], [0.98, 2.4], [1.25, 3.0], [1.6, 3.62], [1.735, 3.75], [2.77, 6.12],
 ];
 /** Pinned progress → video 2 time (seconds). */
 export const V2_MAP: [number, number][] = [[0, 0], [0.32, 0.8], [0.8, 2.6], [1, 4.2]];
@@ -74,6 +74,6 @@ export const REDUCED = {
 /** Idle sway of the hero item, about its centre in the frame. */
 export const SWAY = { degrees: 8, periodMs: 4400, pivotX: 0.37, pivotY: 0.487 };
 
-/** Phones: horizontal focus (fraction of frame width) as video 1 plays; video 2 is centred. */
-export const portraitFocus = (isV2: boolean, t: number) =>
-  isV2 ? 0.5 : t < 2.0 ? 0.36 : t < 2.6 ? 0.36 + ((t - 2.0) / 0.6) * 0.14 : 0.5;
+/** Horizontal focus on the strawberry as the first clip plays, in frame-width units. */
+export const portraitFocus = (t: number) =>
+  t < 2.0 ? 0.36 : t < 2.6 ? 0.36 + ((t - 2.0) / 0.6) * 0.14 : 0.5;

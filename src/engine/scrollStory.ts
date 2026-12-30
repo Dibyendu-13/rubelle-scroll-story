@@ -50,6 +50,7 @@ export class ScrollStory {
   private lastW = -1;
   private cw = 0;
   private ch = 0;
+  private finaleCenter = 0;
 
   // drawing
   private needDraw = true;
@@ -69,7 +70,6 @@ export class ScrollStory {
   private bodyCls = "";
   private t0 = performance.now();
   private raf = 0;
-  private timers: number[] = [];
   private disposed = false;
 
   constructor(private el: StoryElements) {}
@@ -102,15 +102,7 @@ export class ScrollStory {
       })
       .catch(() => {});
 
-    // Capture both clips after the entrance has played.
-    if (this.keyer) {
-      this.timers.push(
-        window.setTimeout(() => {
-          if (this.disposed) return;
-          startCaptureOnce();
-        }, 1300),
-      );
-    }
+    if (this.keyer) startCaptureOnce();
 
     const onResize = () => {
       this.layout(false);
@@ -137,14 +129,12 @@ export class ScrollStory {
     return () => {
       this.disposed = true;
       cancelAnimationFrame(this.raf);
-      this.timers.forEach(clearTimeout);
       clearTimeout(this.railSwap);
       removeEventListener("resize", onResize);
       removeEventListener("wheel", onWheel);
       removeEventListener("scroll", onScroll);
       this.clip1.onFrame = this.clip2.onFrame = () => {};
       document.body.className = "";
-      this.root.classList.remove("pt");
     };
   }
 
@@ -157,8 +147,7 @@ export class ScrollStory {
   private layout(force: boolean) {
     const w = innerWidth;
     const h = innerHeight;
-    this.portrait = w <= 820 || (h > w && w <= 1100);
-    this.root.classList.toggle("pt", this.portrait);
+    this.portrait = w <= 820 || (h >= w && w <= 1100) || (w <= 960 && h <= 500);
     // On phones, keep --H steady when only the address bar changes height.
     if (force || w !== this.lastW || !this.portrait || Math.abs(h - this.vh) > 120) {
       this.vh = h;
@@ -166,13 +155,27 @@ export class ScrollStory {
     }
     this.vw = w;
     this.lastW = w;
+    if (this.stackedStage) {
+      const headingOffset = clamp(this.vw * 0.22, 72, 150);
+      const buttonOffset = this.vw * 0.4 + 16;
+      const buttonHeight = 48;
+      // Center the stack from the top of the heading to the bottom of the button.
+      this.finaleCenter = (this.vh + headingOffset - buttonOffset - buttonHeight) / 2;
+      this.el.cta.style.setProperty("--finale-center", this.finaleCenter + "px");
+      this.el.cta.style.setProperty("--finale-heading-offset", headingOffset + "px");
+      this.el.cta.style.setProperty("--finale-button-offset", buttonOffset + "px");
+    }
     this.sizeCanvas();
+  }
+
+  private get stackedStage() {
+    return this.portrait && this.vh > this.vw;
   }
 
   private sizeCanvas() {
     const { stage } = this.el;
-    // The frame covers the viewport (phones too; there it follows the subject horizontally).
-    this.cw = Math.max(this.vw, (this.vh * 16) / 9);
+    // Keep enough canvas resolution for the full-height pour.
+    this.cw = Math.max(this.vw, this.vh * 16 / 9);
     this.ch = (this.cw * 9) / 16;
     stage.style.width = this.cw + "px";
     stage.style.height = this.ch + "px";
@@ -273,16 +276,44 @@ export class ScrollStory {
     this.despill = isV2 ? 1 : 0;
     this.drawClip(isV2 ? this.clip2 : this.clip1, t, isV2 ? "b" : "a");
 
-    /* stage placement: covers the viewport; on phones it follows the subject */
-    let cx: number;
-    if (this.portrait) {
-      const fx = portraitFocus(isV2, t);
-      cx = clamp(vw / 2 + (0.5 - fx) * cw, vw - cw / 2, cw / 2);
-    } else {
-      cx = vw / 2;
+    let width = cw;
+    let cx = vw / 2;
+    let cy = vh / 2;
+    let pourFeather = 0;
+    if (this.stackedStage) {
+      const compactHeight = Math.min(vh * 0.78, vw * 1.22);
+      if (isV2) {
+        // Fill the phone during the burst, then return to the settled cake framing.
+        const burst = ramp(t, 0.55, 1.4) * (1 - ramp(t, 2.15, 3.4));
+        const settled = ramp(t, 2.85, 3.8);
+        const framedWidth = Math.min(cw, vw * (2.02 - 0.40 * settled));
+        width = framedWidth + (cw - framedWidth) * burst;
+        const focus = 0.5 + 0.025 * burst + 0.045 * settled;
+        cx += (0.5 - focus) * width;
+        const cakeCenter = vh * 0.56;
+        const framedCenter = cakeCenter + (this.finaleCenter - cakeCenter) * settled;
+        cy = framedCenter + (vh / 2 - framedCenter) * burst;
+      } else {
+        // Start with the whole berry under the copy. Let the stream run off
+        // the viewport edges during the pour, where the source frame ends.
+        const opening = ramp(t, 2.05, 2.55);
+        const pour = opening * (1 - ramp(t, 4.05, 5.45));
+        const height = compactHeight + (vh - compactHeight) * pour;
+        const lift = ramp(t, 1.25, 1.85);
+        const bottom = ramp(t, 0.3, 1.2) * (1 - lift);
+        const top = lift * (1 - ramp(t, 4.9, 5.65));
+        pourFeather = lift * (1 - opening);
+        const restingCenter = vh * (0.68 - 0.10 * ramp(t, 4.9, 5.65));
+        const lowCenter = vh - height / 2;
+        const highCenter = height / 2;
+        cy = restingCenter * (1 - bottom - top) + lowCenter * bottom + highCenter * top;
+        width = height * 16 / 9;
+        const focus = portraitFocus(t);
+        cx = clamp(vw / 2 + (0.5 - focus) * width, vw - width / 2, width / 2);
+      }
     }
-    const cy = vh / 2;
-    let tf = `translate3d(${(cx - cw / 2).toFixed(1)}px,${(cy - ch / 2).toFixed(1)}px,0) scale(1)`;
+    const scale = width / cw;
+    let tf = `translate3d(${(cx - width / 2).toFixed(1)}px,${(cy - ch * scale / 2).toFixed(1)}px,0) scale(${scale})`;
     if (!reduced) {
       const w = 1 - ramp(s, 0, 0.1);
       if (w > 0) {
@@ -294,6 +325,9 @@ export class ScrollStory {
       }
     }
     el.stage.style.transform = tf;
+    el.stage.style.maskImage = pourFeather > 0
+      ? `linear-gradient(#000 ${100 - 16 * pourFeather}%, transparent)`
+      : "";
 
     /* hero dots become dashes while scrolling */
     el.dots.classList.toggle("dash", s > 0.4 && s < 1.2);

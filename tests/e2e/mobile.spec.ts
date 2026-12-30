@@ -13,6 +13,15 @@ for (const path of ["/", "/story", "/menu", "/shop", "/checkout", "/subscribe", 
   });
 }
 
+test("the subscription page fits a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/subscribe");
+  await page.evaluate(() => document.fonts.ready);
+  const { inner, scroll } = await page.evaluate(() => ({ inner: innerWidth, scroll: document.documentElement.scrollWidth }));
+  expect(inner).toBe(320);
+  expect(scroll).toBeLessThanOrEqual(320);
+});
+
 test("the menu and a full order work on a phone", async ({ page, db }) => {
   await page.goto("/story");
   await openMenu(page);
