@@ -171,6 +171,7 @@ export function startCaptureOnce() {
   const c = sharedClips();
   if (c.started) return;
   c.started = true;
+  // Load the opening first, before the offscreen cake competes for decoding.
   void c.clip1.capture();
-  void c.clip2.capture();
+  window.setTimeout(() => { void c.clip2.capture(); }, 1300);
 }
